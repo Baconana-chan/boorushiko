@@ -50,6 +50,30 @@ function serviceFor(
 }
 
 describe('remote posts', () => {
+  it('sends a site referer for hosts that reject hotlinking', async () => {
+    const { ctx } = createTestContext();
+    const result = createPost(ctx, {
+      provider: 'gelbooru',
+      originId: '15367575',
+      pageUrl: 'https://gelbooru.com/index.php?page=post&s=view&id=15367575',
+      fileUrl: 'https://img4.gelbooru.com/images/55/15/55150000.jpg',
+      previewUrl: 'https://img4.gelbooru.com/samples/55/15/sample_55150000.jpg',
+    });
+    const referers: Array<string | undefined> = [];
+    const fetchImpl = (async (_input: unknown, init?: RequestInit) => {
+      referers.push((init?.headers as Record<string, string> | undefined)?.referer);
+      return new Response(await samplePng(64, 64), {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+      });
+    }) as unknown as typeof fetch;
+
+    // No policy was stored, so the host itself has to trigger the Referer.
+    const thumb = await serviceFor(ctx, fetchImpl).get(result.postId);
+    expect(thumb.contentType).toBe('image/webp');
+    expect(referers[0]).toBe('https://gelbooru.com/');
+  });
+
   it('creates an active post with an origin and categorized tags', () => {
     const { ctx } = createTestContext();
     const result = createPost(ctx);

@@ -19,6 +19,28 @@ const PLACEHOLDER = Buffer.from(
   </svg>`,
 );
 
+/**
+ * Hosts that answer 302 -> /hotlink.php to any request whose Referer is not
+ * their own site. Imported rows carry a `referer_policy`, but rows written by
+ * the JSON API or an older import can still say `none`, so the host itself is
+ * the last line of defence.
+ */
+const HOST_REFERERS: ReadonlyArray<readonly [string, string]> = [
+  ['gelbooru.com', 'https://gelbooru.com/'],
+];
+
+function hostReferer(url: string): string | null {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    for (const [suffix, referer] of HOST_REFERERS) {
+      if (host === suffix || host.endsWith(`.${suffix}`)) return referer;
+    }
+  } catch {
+    // An unparsable URL simply gets no Referer.
+  }
+  return null;
+}
+
 interface OriginRow {
   id: number;
   pageUrl: string | null;
@@ -53,11 +75,15 @@ interface DownloadFailure {
 type DownloadResult = DownloadSuccess | DownloadFailure;
 
 /** Small LRU for rendered previews. It never touches the filesystem. */
-export class ThumbCache {
-  private readonly entries = new Map<number, Buffer>();
+export class ThumbCache<T = Buffer> {
+  private readonly entries = new Map<number, T>();
   private totalBytes = 0;
 
-  constructor(readonly maxBytes: number) {}
+  constructor(
+    readonly maxBytes: number,
+    private readonly bytesOf: (value: T) => number = (value) =>
+      Buffer.byteLength(value as unknown as Buffer),
+  ) {}
 
   get bytes(): number {
     return this.totalBytes;
@@ -67,7 +93,7 @@ export class ThumbCache {
     return this.entries.size;
   }
 
-  get(id: number): Buffer | undefined {
+  get(id: number): T | undefined {
     const value = this.entries.get(id);
     if (!value) return undefined;
     // Re-insert to mark this entry as the most recently used one.
@@ -76,22 +102,23 @@ export class ThumbCache {
     return value;
   }
 
-  set(id: number, value: Buffer): void {
-    if (this.maxBytes <= 0 || value.length > this.maxBytes) return;
+  set(id: number, value: T): void {
+    const size = this.bytesOf(value);
+    if (this.maxBytes <= 0 || size > this.maxBytes) return;
     const previous = this.entries.get(id);
     if (previous) {
-      this.totalBytes -= previous.length;
+      this.totalBytes -= this.bytesOf(previous);
       this.entries.delete(id);
     }
-    while (this.totalBytes + value.length > this.maxBytes) {
+    while (this.totalBytes + size > this.maxBytes) {
       const oldest = this.entries.keys().next();
       if (oldest.done) break;
       const evicted = this.entries.get(oldest.value);
       this.entries.delete(oldest.value);
-      if (evicted) this.totalBytes -= evicted.length;
+      if (evicted) this.totalBytes -= this.bytesOf(evicted);
     }
     this.entries.set(id, value);
-    this.totalBytes += value.length;
+    this.totalBytes += size;
   }
 }
 
@@ -193,7 +220,8 @@ function refererFor(origin: OriginRow): string | null {
       return null;
     }
   }
-  return null;
+  // The stored policy is `none`: let a known hotlink-protecting host opt in.
+  return hostReferer(origin.fileUrl);
 }
 
 async function downloadImage(
@@ -360,6 +388,7 @@ export function createRemoteThumbService(
       const thumb = await pending;
 
       if (!thumb) {
+        ctx.log.warn('remote preview unavailable', { postId });
         return {
           buffer: PLACEHOLDER,
           contentType: 'image/svg+xml',
@@ -370,6 +399,104 @@ export function createRemoteThumbService(
 
       cache.set(postId, thumb);
       return { buffer: thumb, contentType: 'image/webp', etag: etagOf(thumb), cacheable: true };
+    },
+  };
+}
+
+/** A remote original, streamed by the engine instead of the source host. */
+export interface RemoteFile {
+  buffer: Buffer;
+  contentType: string;
+  etag: string;
+}
+
+export interface RemoteFileService {
+  get(postId: number): Promise<RemoteFile | null>;
+}
+
+async function loadOriginal(
+  ctx: EngineContext,
+  postId: number,
+  options: Required<
+    Pick<RemoteThumbOptions, 'fetchImpl' | 'resolveHost' | 'maxBytes' | 'timeoutMs'>
+  >,
+): Promise<DownloadSuccess | null> {
+  const origins = ctx.sqlite
+    .prepare(
+      `SELECT id, page_url AS pageUrl, file_url AS fileUrl,
+              preview_url AS previewUrl, referer_policy AS refererPolicy
+       FROM post_origins
+       WHERE post_id = ? AND status = 'ok'
+       ORDER BY id ASC`,
+    )
+    .all(postId) as OriginRow[];
+
+  for (const origin of origins) {
+    const candidates = [
+      ...new Set([origin.fileUrl, origin.previewUrl].filter(Boolean)),
+    ] as string[];
+    for (const candidate of candidates) {
+      try {
+        const result = await downloadImage(candidate, refererFor(origin), options);
+        if ('buffer' in result) return result;
+      } catch {
+        // A dead copy falls through to the next one; the route then redirects.
+      }
+    }
+  }
+
+  return null;
+}
+
+/**
+ * Serves the original of a remote post. Gelbooru answers 302 -> /hotlink.php to
+ * any browser request that is not refered from its own site, so handing the file
+ * URL to the client leaves the post page with a broken image (or a hotlink page).
+ */
+export function createRemoteFileService(
+  ctx: EngineContext,
+  options: RemoteThumbOptions = {},
+): RemoteFileService {
+  const resolved = {
+    fetchImpl: options.fetchImpl ?? fetch,
+    resolveHost: options.resolveHost ?? defaultResolveHost,
+    maxBytes: options.maxBytes ?? ctx.config.remoteFileMaxBytes,
+    timeoutMs: options.timeoutMs ?? ctx.config.remoteFileTimeoutMs,
+  };
+  const cache = new ThumbCache<DownloadSuccess>(
+    Math.max(0, ctx.config.remoteFileCacheMb) * 1024 * 1024,
+    (entry) => entry.buffer.length,
+  );
+  const inflight = new Map<number, Promise<DownloadSuccess | null>>();
+
+  return {
+    async get(postId: number): Promise<RemoteFile | null> {
+      const cached = cache.get(postId);
+      if (cached) {
+        return {
+          buffer: cached.buffer,
+          contentType: cached.mime,
+          etag: etagOf(cached.buffer),
+        };
+      }
+
+      let pending = inflight.get(postId);
+      if (!pending) {
+        pending = loadOriginal(ctx, postId, resolved);
+        inflight.set(postId, pending);
+        void pending.then(
+          () => {
+            if (inflight.get(postId) === pending) inflight.delete(postId);
+          },
+          () => {
+            if (inflight.get(postId) === pending) inflight.delete(postId);
+          },
+        );
+      }
+      const file = await pending;
+      if (!file) return null;
+      cache.set(postId, file);
+      return { buffer: file.buffer, contentType: file.mime, etag: etagOf(file.buffer) };
     },
   };
 }

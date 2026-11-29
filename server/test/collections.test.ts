@@ -291,7 +291,7 @@ describe('random post', () => {
     const safe = await app.inject({ method: 'GET', url: '/api/v1/posts/random?rating_mode=safe' });
     expect(safe.statusCode).toBe(200);
     expect(safe.json().post.rating).toBe('s');
-    expect(safe.json().post.url).toMatch(/^\/i\/\d+$/);
+    expect(safe.json().post.url).toMatch(/^\/i\/\d+(\?v=[\w-]+)?$/);
 
     const adult = await app.inject({ method: 'GET', url: '/api/v1/posts/random?rating_mode=adult' });
     expect(adult.statusCode).toBe(200);

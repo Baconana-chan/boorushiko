@@ -9,9 +9,18 @@ afterEach(async () => {
   await Promise.all(apps.splice(0).map((app) => app.close()));
 });
 
-function makeApp(overrides: Parameters<typeof createTestContext>[0] = {}) {
+/** Smallest valid PNG: enough for the media sniffer, no sharp work needed. */
+const PNG_SAMPLE = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFAAH/q842iQAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+function makeApp(
+  overrides: Parameters<typeof createTestContext>[0] = {},
+  options: Parameters<typeof buildApp>[1] = {},
+) {
   const context = createTestContext(overrides);
-  const app = buildApp(context.ctx);
+  const app = buildApp(context.ctx, options);
   apps.push(app);
   return { ...context, app };
 }
@@ -145,7 +154,7 @@ describe('HTTP routes', () => {
         .sort(),
     ).toEqual(['remilia', 'solo']);
     expect(detail.json().sources).toHaveLength(1);
-    expect(detail.json().thumbUrl).toBe(`/t/${postId}?v=2`);
+    expect(detail.json().thumbUrl).toBe(`/t/${postId}?v=2-44444444`);
 
     const full = await app.inject({ method: 'GET', url: `/i/${postId}` });
     expect(full.statusCode).toBe(302);
@@ -160,7 +169,15 @@ describe('HTTP routes', () => {
   });
 
   it('creates a remote post through the parser endpoint and proxies its thumbnail', async () => {
-    const { ctx, app } = makeApp({ uploadToken: 'secret' });
+    const imageFetch = (async () =>
+      new Response(PNG_SAMPLE, {
+        status: 200,
+        headers: { 'content-type': 'image/png' },
+      })) as unknown as typeof fetch;
+    const { ctx, app } = makeApp(
+      { uploadToken: 'secret' },
+      { fetchImpl: imageFetch, resolveHost: async () => ['93.184.216.34'] },
+    );
     const payload = {
       provider: 'danbooru',
       originId: '987',
@@ -203,9 +220,19 @@ describe('HTTP routes', () => {
     expect(retry.statusCode).toBe(200);
     expect(retry.json()).toMatchObject({ postId, duplicate: true });
 
+    // The original is streamed by the engine: the source would reject the
+    // browser's own Referer.
     const full = await app.inject({ method: 'GET', url: `/i/${postId}` });
-    expect(full.statusCode).toBe(302);
-    expect(full.headers.location).toBe('https://cdn.example/art.png');
+    expect(full.statusCode).toBe(200);
+    expect(full.headers['content-type']).toBe('image/png');
+    expect(full.rawPayload.equals(PNG_SAMPLE)).toBe(true);
+
+    const notModified = await app.inject({
+      method: 'GET',
+      url: `/i/${postId}`,
+      headers: { 'if-none-match': String(full.headers.etag) },
+    });
+    expect(notModified.statusCode).toBe(304);
 
     // Mark the origin dead so the thumbnail route does not touch the network in tests.
     ctx.sqlite

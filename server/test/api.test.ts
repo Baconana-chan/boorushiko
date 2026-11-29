@@ -73,13 +73,14 @@ describe('public API', () => {
     const list = await app.inject({ method: 'GET', url: '/api/v1/posts' });
     const item = list.json().posts[0];
     expect(list.json().baseUrl).toBe('https://booru.example');
-    expect(item.url).toBe(`/i/${id}`);
-    expect(item.thumbUrl).toBe(`/t/${id}?v=2`);
-    expect(item.absoluteUrl).toBe(`https://booru.example/i/${id}`);
-    expect(item.absoluteThumbUrl).toBe(`https://booru.example/t/${id}?v=2`);
+    // The cache key carries the post hash so a reused id cannot serve a stale copy.
+    expect(item.url).toBe(`/i/${id}?v=2-dddddddd`);
+    expect(item.thumbUrl).toBe(`/t/${id}?v=2-dddddddd`);
+    expect(item.absoluteUrl).toBe(`https://booru.example/i/${id}?v=2-dddddddd`);
+    expect(item.absoluteThumbUrl).toBe(`https://booru.example/t/${id}?v=2-dddddddd`);
 
     const detail = await app.inject({ method: 'GET', url: `/api/v1/posts/${id}` });
-    expect(detail.json().absoluteUrl).toBe(`https://booru.example/i/${id}`);
+    expect(detail.json().absoluteUrl).toBe(`https://booru.example/i/${id}?v=2-dddddddd`);
     expect(detail.json().baseUrl).toBe('https://booru.example');
   });
 

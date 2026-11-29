@@ -55,6 +55,9 @@ export interface Config {
   remoteThumbCacheMb: number;
   remoteThumbMaxBytes: number;
   remoteThumbTimeoutMs: number;
+  remoteFileCacheMb: number;
+  remoteFileMaxBytes: number;
+  remoteFileTimeoutMs: number;
   /** Gelbooru gates its API per account; both values come from the account options page. */
   gelbooruApiKey?: string;
   gelbooruUserId?: string;
@@ -168,6 +171,11 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     remoteThumbCacheMb: nonNegativeInt(process.env.REMOTE_THUMB_CACHE_MB, 128),
     remoteThumbMaxBytes: positiveInt(process.env.REMOTE_THUMB_MAX_BYTES, 8 * 1024 * 1024),
     remoteThumbTimeoutMs: positiveInt(process.env.REMOTE_THUMB_TIMEOUT_MS, 8000),
+    // Originals are larger than previews, and a browser cannot fetch them from
+    // hosts with hotlink protection (Gelbooru), so the engine serves them.
+    remoteFileCacheMb: nonNegativeInt(process.env.REMOTE_FILE_CACHE_MB, 64),
+    remoteFileMaxBytes: positiveInt(process.env.REMOTE_FILE_MAX_BYTES, 25 * 1024 * 1024),
+    remoteFileTimeoutMs: positiveInt(process.env.REMOTE_FILE_TIMEOUT_MS, 20000),
     gelbooruApiKey: process.env.GELBOORU_API_KEY?.trim() || undefined,
     gelbooruUserId: process.env.GELBOORU_USER_ID?.trim() || undefined,
     // Automatic imports are on in production and off in development/CI. A

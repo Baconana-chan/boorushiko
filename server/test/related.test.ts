@@ -139,7 +139,7 @@ describe('findRelatedPosts', () => {
     expect(body.postId).toBe(seed);
     expect(body.seedTags).toEqual(['flandre']);
     expect(body.posts.map((post: { id: number }) => post.id)).toEqual([match]);
-    expect(body.posts[0].absoluteUrl).toMatch(/\/i\/\d+$/);
+    expect(body.posts[0].absoluteUrl).toMatch(/\/i\/\d+(\?v=[\w-]+)?$/);
     expect(body.posts[0].sharedTags).toEqual(['flandre']);
 
     const adult = await app.inject({

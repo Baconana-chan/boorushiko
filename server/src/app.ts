@@ -17,7 +17,7 @@ import { registerAdminRoutes } from './routes/admin.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerCollectionRoutes } from './routes/collections.js';
 import { createRemotePost, RemotePostError } from './remote.js';
-import { createRemoteThumbService } from './remote-thumbs.js';
+import { createRemoteFileService, createRemoteThumbService } from './remote-thumbs.js';
 import { registerCommentRoutes } from './routes/comments.js';
 import { registerNotificationRoutes } from './routes/notifications.js';
 import { registerStatsRoutes } from './routes/stats.js';
@@ -73,7 +73,13 @@ function visibleRatings(params: Record<string, string | undefined>): Rating[] | 
   return params['show_explicit'] === '1' ? ['s', 'q', 'e'] : ['s', 'q'];
 }
 
-export function buildApp(ctx: EngineContext): FastifyInstance {
+export interface BuildAppOptions {
+  /** Tests inject a fake network; production uses the global fetch. */
+  fetchImpl?: typeof fetch;
+  resolveHost?: (hostname: string) => Promise<string[]>;
+}
+
+export function buildApp(ctx: EngineContext, options: BuildAppOptions = {}): FastifyInstance {
   const app = Fastify({
     logger: false,
     trustProxy: ctx.config.trustProxy,
@@ -136,7 +142,8 @@ export function buildApp(ctx: EngineContext): FastifyInstance {
   registerNotificationRoutes(app, ctx);
   registerStatsRoutes(app, ctx);
   registerUploadRoutes(app, ctx, limiter);
-  const remoteThumbs = createRemoteThumbService(ctx);
+  const remoteThumbs = createRemoteThumbService(ctx, options);
+  const remoteFiles = createRemoteFileService(ctx, options);
 
   app.get('/api/v1/openapi.json', async (_request, reply) => {
     return reply
@@ -326,7 +333,7 @@ export function buildApp(ctx: EngineContext): FastifyInstance {
       });
 
       const baseUrl = ctx.config.publicBaseUrl.replace(/\/+$/, '');
-      const posts = result.posts.map((post) => ({ ...post, ...postLinks(post.id, baseUrl) }));
+      const posts = result.posts.map((post) => ({ ...post, ...postLinks(post, baseUrl) }));
 
       return {
         page: cursorMode ? 1 : page,
@@ -372,7 +379,7 @@ export function buildApp(ctx: EngineContext): FastifyInstance {
       const baseUrl = ctx.config.publicBaseUrl.replace(/\/+$/, '');
       return reply
         .header('Cache-Control', 'no-store')
-        .send({ post: { ...post, ...postLinks(post.id, baseUrl) } });
+        .send({ post: { ...post, ...postLinks(post, baseUrl) } });
     } catch (error) {
       if (error instanceof SearchError) return reply.code(400).send({ error: error.message });
       throw error;
@@ -441,7 +448,7 @@ export function buildApp(ctx: EngineContext): FastifyInstance {
 
     return {
       ...post,
-      ...postLinks(id, baseUrl),
+      ...postLinks(post, baseUrl),
       baseUrl,
       sources,
       variants,
@@ -510,6 +517,25 @@ export function buildApp(ctx: EngineContext): FastifyInstance {
 
     let target: string | undefined;
     if (post.storageKind === 'remote') {
+      // Gelbooru answers 302 -> /hotlink.php to any browser request that is not
+      // refered from its own site, so stream the file through the engine.
+      const file = await remoteFiles.get(id);
+      if (file) {
+        if (request.headers['if-none-match'] === file.etag) {
+          return reply
+            .header('ETag', file.etag)
+            .header('Cache-Control', 'public, max-age=86400')
+            .code(304)
+            .send();
+        }
+        return reply
+          .header('Content-Type', file.contentType)
+          .header('ETag', file.etag)
+          .header('X-Content-Type-Options', 'nosniff')
+          .header('Cache-Control', 'public, max-age=86400')
+          .send(file.buffer);
+      }
+
       const origin = ctx.sqlite
         .prepare(`SELECT file_url AS fileUrl FROM post_origins WHERE post_id = ? AND status = 'ok'`)
         .get(id) as { fileUrl: string } | undefined;

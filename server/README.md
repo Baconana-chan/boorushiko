@@ -173,6 +173,9 @@ The `SOURCE_AUTO_*` variables seed a new schedule row once; after that, change t
 | `REMOTE_THUMB_CACHE_MB`         | `128`                         | in-RAM LRU for parser previews (`0` disables the cache)                                                   |
 | `REMOTE_THUMB_MAX_BYTES`        | `8388608`                     | max downloaded source image for a preview                                                                 |
 | `REMOTE_THUMB_TIMEOUT_MS`       | `8000`                        | per-request timeout when fetching a source preview                                                        |
+| `REMOTE_FILE_CACHE_MB`          | `64`                          | in-RAM LRU for originals streamed through `/i/:id` (`0` disables the cache)                               |
+| `REMOTE_FILE_MAX_BYTES`         | `26214400`                    | max downloaded original; a bigger file falls back to redirecting the browser to the source               |
+| `REMOTE_FILE_TIMEOUT_MS`        | `20000`                       | per-request timeout when fetching an original                                                             |
 | `SOURCE_AUTO_ENABLED`           | on when `NODE_ENV=production` | initial default for a new schedule; later use `/admin`                                                    |
 | `SOURCE_AUTO_INTERVAL_MINUTES`  | `30`                          | initial pause between automatic runs                                                                      |
 | `SOURCE_AUTO_BATCH`             | `20`                          | initial posts per automatic run (max 200)                                                                 |
