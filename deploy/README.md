@@ -10,7 +10,8 @@ npm ci && npm run build                  # Angular bundle -> dist/boorushiko/bro
 cd server && npm ci && npm run build     # engine -> server/dist/index.js
 ```
 
-Copy `dist/boorushiko/browser` to `/srv/boorushiko/browser` on the server, then
+Copy `dist/boorushiko/browser` to `/srv/boorushiko/browser` on the server (`root *` in the
+Caddyfile must point at the same directory), then
 `server/` (sources not needed, but `dist/`, `node_modules/` and `migrations/` are).
 
 ## 2. Environment
@@ -73,7 +74,7 @@ sudo systemctl reload caddy
 
 Caddy handles TLS and HSTS/CSP/`nosniff`/`Referrer-Policy`/`Permissions-Policy`, serves the
 Angular bundle with an SPA fallback, and proxies `/api`, `/i`, `/t`, `/healthz`, `/readyz`,
-`/robots.txt`, `/feed.xml`, `sitemap*.xml` and `/.well-known/*` to `127.0.0.1:3000`. `/post/*` is
+`/robots.txt`, `/feed.xml`, `sitemap*.xml` and `/.well-known/*` to `127.0.0.1:3090`. `/post/*` is
 proxied only when the `User-Agent` looks like a crawler, so a shared link gets OG tags for chat
 and search bots while people still get the Angular page. The engine must stay bound to loopback;
 its `HOST` default already does that.
