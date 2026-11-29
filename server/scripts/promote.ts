@@ -13,6 +13,7 @@ import { existsSync } from 'node:fs';
 import { normalizeUsername, type Role } from '../src/auth.js';
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db.js';
+import { loadEnvFiles } from '../src/load-env.js';
 
 interface Args {
   username: string;
@@ -73,6 +74,7 @@ function parseArgs(argv: string[]): Args {
 }
 
 function main(): void {
+  loadEnvFiles();
   const args = parseArgs(process.argv.slice(2));
   const username = normalizeUsername(args.username);
   if (!username) {

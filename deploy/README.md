@@ -20,6 +20,9 @@ cd /path/to/server
 cp .env.example .env && chmod 600 .env
 ```
 
+The engine reads `server/.env` on every start, so pm2 needs no extra `env_file` setting; the pm2
+`NODE_ENV=production` and anything exported in the shell take precedence over the file.
+
 Set at least:
 
 - `PUBLIC_BASE_URL=https://your-domain.example` — sitemap, robots.txt, canonical URLs and the

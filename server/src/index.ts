@@ -1,5 +1,6 @@
 import { buildApp } from './app.js';
 import { loadConfig } from './config.js';
+import { loadEnvFiles } from './load-env.js';
 import { assertConfig, ConfigError } from './config-validation.js';
 import { createDb } from './db.js';
 import { healthSnapshot } from './health.js';
@@ -13,8 +14,12 @@ import { tickSourceSchedules } from './schedules.js';
 const MAINTENANCE_INTERVAL_MS = 10 * 60 * 1000;
 
 async function main(): Promise<void> {
+  const envFiles = loadEnvFiles();
   const config = loadConfig();
   const log = new Logger(config.logLevel, { app: 'boorushiko' });
+  if (config.nodeEnv === 'production' && envFiles.length === 0) {
+    log.warn('no .env file found; using the process environment only');
+  }
   assertConfig(config, log);
   const { sqlite, db } = createDb(config.dbPath);
   const mirrors = createMirrors(config);
@@ -115,6 +120,7 @@ async function main(): Promise<void> {
   await app.listen({ port: config.port, host: config.host });
   log.info('engine listening', {
     url: `http://${config.host}:${config.port}`,
+    env: envFiles.length > 0 ? envFiles : 'process environment',
     nodeEnv: config.nodeEnv,
     db: config.dbPath,
     staging: config.stagingDir,

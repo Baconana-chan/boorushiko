@@ -31,8 +31,10 @@ On Linux, point staging at tmpfs so image bytes never touch the disk:
 STAGING_DIR=/dev/shm/boorushiko npm start
 ```
 
-For a production start copy [`.env.example`](.env.example) to `.env` and load it with a systemd
-`EnvironmentFile=` or `node --env-file=.env dist/index.js`. Set `PUBLIC_BASE_URL` to the real origin
+For a production start copy [`.env.example`](.env.example) to `server/.env`: every entry point
+(`npm start`, `npm run dev`, the pm2 wrapper and the CLI commands) loads it itself, and a value
+already exported in the process environment still wins. A `.env` in the repository root works too.
+Set `PUBLIC_BASE_URL` to the real origin
 so `/robots.txt` and `/sitemap.xml` contain absolute URLs, set `SECURITY_CONTACT` for
 `/.well-known/security.txt`, and keep `TRUST_PROXY=loopback` (or the actual proxy address) so login
 throttling sees the client IP behind Caddy instead of `127.0.0.1`. The engine refuses to start with

@@ -10,8 +10,10 @@
 import { createBackup } from '../backup.js';
 import { loadConfig } from '../config.js';
 import { createDb } from '../db.js';
+import { loadEnvFiles } from '../load-env.js';
 
 async function main(): Promise<void> {
+  loadEnvFiles();
   const config = loadConfig();
   const { sqlite } = createDb(config.dbPath);
   try {

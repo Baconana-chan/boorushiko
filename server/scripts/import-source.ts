@@ -8,6 +8,7 @@
  */
 import { loadConfig } from '../src/config.js';
 import { createDb } from '../src/db.js';
+import { loadEnvFiles } from '../src/load-env.js';
 import { nullLogger } from '../src/logger.js';
 import { createSource, sourceOptions } from '../src/sources/index.js';
 import { importFromSource } from '../src/sources/importer.js';
@@ -104,6 +105,7 @@ function parseArgs(argv: string[]): Args {
 }
 
 async function main(): Promise<void> {
+  loadEnvFiles();
   const args = parseArgs(process.argv.slice(2));
   const config = loadConfig(args.dbPath ? { dbPath: args.dbPath } : {});
 
