@@ -122,6 +122,10 @@ export function parseGelbooruPost(
     fileUrl,
     ...(artistSource ? { sourceUrl: artistSource } : {}),
     ...(previewUrl ? { previewUrl } : {}),
+    // Gelbooru's image CDN redirects every request without a Referer to
+    // /hotlink.php, so `/t/:id` could never render a preview. The page origin
+    // is enough to satisfy it.
+    refererPolicy: 'origin',
     mime,
     rating,
     tags,

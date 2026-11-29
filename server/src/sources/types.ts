@@ -8,6 +8,11 @@ export interface SourcePost {
   /** Original artist page when the source API exposes one (Danbooru `source`). */
   sourceUrl?: string;
   previewUrl?: string;
+  /**
+   * Referer to send when the engine fetches the preview for `/t/:id`. Hosts
+   * with hotlink protection (Gelbooru) answer 302 -> /hotlink.php without one.
+   */
+  refererPolicy?: 'none' | 'page' | 'origin';
   mime: string;
   rating: Rating;
   tags: string[];

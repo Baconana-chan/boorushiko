@@ -263,6 +263,8 @@ describe('Gelbooru source', () => {
       fileUrl: 'https://img3.gelbooru.com/images/aa/bb/9001.png',
       previewUrl: 'https://img3.gelbooru.com/samples/aa/bb/sample_9001.jpg',
       sourceUrl: 'https://www.pixiv.net/artworks/146828566',
+      // The image CDN answers 302 -> /hotlink.php without a Referer.
+      refererPolicy: 'origin',
       mime: 'image/png',
       rating: 'q',
       width: 1200,
