@@ -2,7 +2,7 @@
 #   caddy validate --config deploy/Caddyfile
 #   sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
 #
-# The engine listens on 127.0.0.1:3000 and never serves the Angular bundle itself:
+# The engine listens on 127.0.0.1:3090 and never serves the Angular bundle itself:
 # Caddy serves dist/boorushiko/browser and proxies the dynamic routes to Fastify.
 
 {
@@ -31,22 +31,22 @@ boorushiko.baconana.com {
 
 	# Engine routes: API, media redirects/proxies and crawler documents.
 	handle /api/* {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /i/* {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /t/* {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /healthz {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /readyz {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /feed.xml {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 
 	# A shared /post/:id link: chat and search crawlers get the OG meta document,
@@ -56,17 +56,17 @@ boorushiko.baconana.com {
 		header_regexp User-Agent (?i)(bot|crawler|spider|facebookexternalhit|twitterbot|telegram|discord|slack|whatsapp|pinterest|embedly|linkedin|reddit|applebot|bingpreview|preview)
 	}
 	handle @crawler {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 
 	handle /robots.txt {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /sitemap*.xml {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 	handle /.well-known/* {
-		reverse_proxy 127.0.0.1:3000
+		reverse_proxy 127.0.0.1:3090
 	}
 
 	# SPA: real files first, everything else falls back to index.html.

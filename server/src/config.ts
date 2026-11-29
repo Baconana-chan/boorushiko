@@ -93,7 +93,7 @@ function trustProxy(value: string | undefined, production: boolean): boolean | s
 export function loadConfig(overrides: Partial<Config> = {}): Config {
   const nodeEnv = process.env.NODE_ENV ?? 'development';
   const production = nodeEnv === 'production';
-  const port = positiveInt(process.env.PORT, 3000);
+  const port = positiveInt(process.env.PORT, 3090);
   const dbPath = process.env.DB_PATH ?? path.resolve('data', 'boorushiko.db');
   const base: Config = {
     nodeEnv,
