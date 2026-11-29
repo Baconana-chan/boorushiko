@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorCode, Api } from '../../core/api';
 import { AuthService } from '../../core/auth';
+import { DdlcMode, hasDdlcTag } from '../../core/ddlc';
 import { I18n } from '../../core/i18n';
 import { Preferences } from '../../core/preferences';
 import {
@@ -59,6 +60,7 @@ export class PostPage {
   readonly auth = inject(AuthService);
   readonly i18n = inject(I18n);
   readonly prefs = inject(Preferences);
+  private readonly ddlc = inject(DdlcMode);
 
   readonly post = signal<PostDetail | null>(null);
   /** "More like this" — ranked by the server from tag overlap. */
@@ -191,6 +193,7 @@ export class PostPage {
       next: (post) => {
         this.post.set(post);
         this.state.set('ready');
+        this.ddlc.active.set(hasDdlcTag(post.tags));
         this.loadRelated(id);
       },
       error: (error: { status?: number }) => {

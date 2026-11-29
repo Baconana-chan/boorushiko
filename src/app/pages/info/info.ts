@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { I18n } from '../../core/i18n';
+import { TentIcon } from '../../shared/tent-icon/tent-icon';
 import { infoContent, type InfoPageId } from './info-content';
 
 @Component({
   selector: 'app-info-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TentIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article class="mx-auto max-w-3xl px-4 py-8 sm:px-5 sm:py-10">
@@ -18,8 +19,12 @@ import { infoContent, type InfoPageId } from './info-content';
       </a>
 
       <header class="mt-5 border-b border-white/8 pb-6">
-        <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-sakura-400/80">
-          Boorushiko
+        <p
+          class="flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.2em] text-sakura-400/80"
+        >
+          <span>booru</span>
+          <tent-icon class="h-3 w-3" />
+          <span>shiko</span>
         </p>
         <h1 class="mt-2 text-3xl font-black tracking-tight text-white sm:text-4xl">
           {{ page().title }}

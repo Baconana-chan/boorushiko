@@ -17,10 +17,11 @@ import { Preferences } from '../../core/preferences';
 import { SearchState, splitSearchQuery } from '../../core/search-state';
 import { categoryDot, categoryLabel } from '../../core/ui';
 import { NekoClock } from '../../shared/neko-clock/neko-clock';
+import { TentIcon } from '../../shared/tent-icon/tent-icon';
 
 @Component({
   selector: 'app-header',
-  imports: [RouterLink, NekoClock],
+  imports: [RouterLink, NekoClock, TentIcon],
   templateUrl: './header.html',
   styleUrl: './header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

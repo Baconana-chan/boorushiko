@@ -16,6 +16,7 @@ import { AuthService } from '../../core/auth';
 import { I18n, type Messages } from '../../core/i18n';
 import type { MyUpload, Rating, TagCategory, UploaderState } from '../../core/models';
 import { categoryLabel, categoryText, formatDateTime, humanBytes } from '../../core/ui';
+import { TentIcon } from '../../shared/tent-icon/tent-icon';
 
 const MAX_BYTES = 32 * 1024 * 1024;
 const ACCEPTED_TYPES = new Set([
@@ -81,7 +82,7 @@ function previewTags(raw: string): PreviewTag[] {
 
 @Component({
   selector: 'app-upload-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TentIcon],
   templateUrl: './upload.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

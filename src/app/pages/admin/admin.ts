@@ -28,6 +28,7 @@ import type {
   UploaderEntry,
 } from '../../core/models';
 import { formatDate, formatDateTime, humanBytes } from '../../core/ui';
+import { TentIcon } from '../../shared/tent-icon/tent-icon';
 
 type Tab = 'queue' | 'reports' | 'dnp' | 'uploaders' | 'sources' | 'audit';
 type QueueStatus = 'pending' | 'active' | 'hidden' | 'deleted';
@@ -80,7 +81,7 @@ const ACTION_KEYS: Record<string, keyof Messages> = {
 
 @Component({
   selector: 'app-admin-page',
-  imports: [RouterLink],
+  imports: [RouterLink, TentIcon],
   templateUrl: './admin.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

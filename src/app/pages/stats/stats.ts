@@ -5,6 +5,7 @@ import { I18n } from '../../core/i18n';
 import type { ArchiveStats } from '../../core/models';
 import { categoryDot, formatDate, formatDateTime } from '../../core/ui';
 import { NekoNumber } from '../../shared/neko-number/neko-number';
+import { TentIcon } from '../../shared/tent-icon/tent-icon';
 
 interface StatRow {
   label: string;
@@ -14,7 +15,7 @@ interface StatRow {
 
 @Component({
   selector: 'app-stats',
-  imports: [RouterLink, NekoNumber],
+  imports: [RouterLink, NekoNumber, TentIcon],
   templateUrl: './stats.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

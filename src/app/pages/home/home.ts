@@ -5,9 +5,11 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Api } from '../../core/api';
+import { DdlcMode, isDdlcTag } from '../../core/ddlc';
 import { I18n } from '../../core/i18n';
 import type { Post, TagSummary } from '../../core/models';
 import { Preferences } from '../../core/preferences';
@@ -30,6 +32,7 @@ export class HomePage {
   readonly i18n = inject(I18n);
   readonly prefs = inject(Preferences);
   readonly search = inject(SearchState);
+  private readonly ddlc = inject(DdlcMode);
 
   readonly posts = signal<Post[]>([]);
   readonly popular = signal<TagSummary[]>([]);
@@ -62,6 +65,7 @@ export class HomePage {
   constructor() {
     this.route.queryParamMap.subscribe((params) => {
       this.search.tags.set((params.get('tags') ?? '').trim());
+      this.ddlc.active.set(this.search.tokens().some(isDdlcTag));
       this.reset(true);
     });
 
@@ -71,6 +75,8 @@ export class HomePage {
     });
 
     // Re-query when the content filter changes; the first run only records the initial state.
+    // `untracked` keeps the reset's own reads (`loading`, the query) out of the dependencies,
+    // otherwise each finished request would re-trigger the effect and never render results.
     effect(() => {
       const mode = this.prefs.ratingMode();
       const showSensitive = this.prefs.showSensitive();
@@ -80,7 +86,7 @@ export class HomePage {
         this.firstContentRun = false;
         return;
       }
-      this.reset(true);
+      untracked(() => this.reset(true));
     });
   }
 
